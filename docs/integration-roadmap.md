@@ -192,3 +192,27 @@ OpenAIResponsesLLMProvider
 - 仍保留规则模板作为兜底。
 - LLM 输出必须是结构化 JSON。
 - 涉及承诺、价格、发消息必须人工确认。
+
+## 阶段 7：Web UI
+
+当前已完成 MVP：
+
+```text
+industrial_sales_agent.web
+run_web.ps1
+```
+
+特点：
+
+- 使用 Python 标准库 HTTP 服务。
+- 不依赖 FastAPI / Uvicorn。
+- 三个工作区：客户情报、跟进话术、销售复盘。
+- 跟进话术可保存为本地 CRM 草稿。
+- 支持勾选 OpenAI LLM。
+
+后续增强：
+
+- 换成正式前端框架或 FastAPI 页面。
+- 增加草稿审核列表。
+- 增加客户记录列表。
+- 增加知识库上传入口。

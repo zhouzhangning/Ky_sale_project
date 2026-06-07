@@ -18,3 +18,6 @@
 - 增加 `llm_tasks.py`，把 LLM 任务层和 Agent 主逻辑隔离。
 - `draft-follow-up` 支持 `--use-llm`。
 - 核心测试从 7 个增加到 8 个。
+- 增加标准库 Web UI：客户情报、跟进话术、销售复盘、本地 CRM 草稿保存。
+- 增加 `run_web.ps1`，不依赖 FastAPI 即可启动 UI。
+- 核心测试从 8 个增加到 9 个。

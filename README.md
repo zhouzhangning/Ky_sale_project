@@ -24,6 +24,25 @@ uvicorn industrial_sales_agent.app:app --reload
 http://127.0.0.1:8000
 ```
 
+如果依赖暂时装不上，可以使用标准库 Web UI：
+
+```powershell
+D:\test\industrial-sales-agent\run_web.ps1
+```
+
+打开：
+
+```text
+http://127.0.0.1:8765
+```
+
+该界面包含：
+
+- 客户情报
+- 跟进话术
+- 销售复盘
+- 本地 CRM 草稿保存
+
 ## 快速 demo
 
 ```powershell
