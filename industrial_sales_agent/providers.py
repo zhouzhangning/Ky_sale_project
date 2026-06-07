@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import re
+import urllib.request
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import Protocol
 
 from .models import CustomerProfile
@@ -31,6 +34,51 @@ class LLMProvider(Protocol):
         """Generate structured JSON output."""
 
 
+class _ReadableHTMLParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title = ""
+        self._in_title = False
+        self._skip_depth = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "noscript", "svg"}:
+            self._skip_depth += 1
+        if tag == "title":
+            self._in_title = True
+        if tag in {"p", "div", "section", "article", "li", "h1", "h2", "h3", "br"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript", "svg"} and self._skip_depth:
+            self._skip_depth -= 1
+        if tag == "title":
+            self._in_title = False
+        if tag in {"p", "li", "h1", "h2", "h3"}:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        text = re.sub(r"\s+", " ", data).strip()
+        if not text or self._skip_depth:
+            return
+        if self._in_title:
+            self.title += text
+        self.parts.append(text)
+
+    def markdown(self, limit: int = 8000) -> str:
+        raw = "\n".join(part for part in self.parts if part.strip())
+        lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        deduped: list[str] = []
+        seen = set()
+        for line in lines:
+            if line in seen:
+                continue
+            seen.add(line)
+            deduped.append(line)
+        return "\n".join(deduped)[:limit]
+
+
 class ManualResearchProvider:
     """MVP provider: convert user-provided customer notes into a research document."""
 
@@ -49,6 +97,60 @@ class ManualResearchProvider:
         return [ResearchDocument(source="manual", title=customer.company_name, markdown=markdown)]
 
 
+class WebsiteResearchProvider:
+    """Lightweight website research provider inspired by Crawl4AI/Firecrawl.
+
+    This is a no-dependency MVP adapter. Later versions can replace it with
+    Crawl4AIResearchProvider or FirecrawlResearchProvider while keeping the
+    same ResearchProvider interface.
+    """
+
+    def __init__(self, timeout_seconds: int = 12) -> None:
+        self.timeout_seconds = timeout_seconds
+
+    def research_customer(self, customer: CustomerProfile) -> list[ResearchDocument]:
+        docs = ManualResearchProvider().research_customer(customer)
+        if not customer.website:
+            return docs
+
+        try:
+            html = self._fetch(str(customer.website))
+            parser = _ReadableHTMLParser()
+            parser.feed(html)
+            title = parser.title or customer.company_name
+            markdown = parser.markdown()
+            if markdown:
+                docs.append(
+                    ResearchDocument(
+                        source=str(customer.website),
+                        title=title,
+                        markdown=f"# {title}\n\n{markdown}",
+                    )
+                )
+        except Exception as exc:
+            docs.append(
+                ResearchDocument(
+                    source=str(customer.website),
+                    title="website_fetch_failed",
+                    markdown=f"官网抓取失败：{exc}",
+                )
+            )
+        return docs
+
+    def _fetch(self, url: str) -> str:
+        request = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 industrial-sales-agent/0.1",
+                "Accept": "text/html,application/xhtml+xml,text/plain,*/*",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            raw = response.read(2_000_000)
+            encoding = response.headers.get_content_charset() or "utf-8"
+            return raw.decode(encoding, errors="ignore")
+
+
 class MockCRMProvider:
     """MVP CRM provider. Real Twenty integration should implement the same interface."""
 
@@ -57,4 +159,3 @@ class MockCRMProvider:
 
     def create_follow_up_draft(self, company_name: str, payload: dict) -> dict:
         return {"company_name": company_name, "draft": payload, "status": "draft_only"}
-

@@ -30,6 +30,14 @@ http://127.0.0.1:8000
 python -m industrial_sales_agent.cli demo
 ```
 
+## 客户官网情报
+
+```powershell
+python -m industrial_sales_agent.cli research --company 测试食品公司 --website https://example.com --industry 食品加工 --product 坚果 --material 坚果原料 --current-process 人工挑选 --notes 关注异物和产能
+```
+
+当前使用标准库实现轻量网页抓取，后续可替换为 Crawl4AI 或 Firecrawl Provider。
+
 ## 测试
 
 ```powershell
@@ -46,4 +54,3 @@ python -m pytest
 ## 安全边界
 
 本项目只生成建议和结构化记录，不自动发送客户消息，不自动修改外部 CRM，不自动报价给客户。
-

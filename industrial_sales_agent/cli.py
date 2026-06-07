@@ -5,6 +5,7 @@ import json
 
 from .agents import CustomerIntelligenceAgent, DebriefAgent, FollowUpAgent
 from .models import CustomerIntelligenceRequest, CustomerProfile, DebriefRequest, FollowUpRequest, SalesStage
+from .providers import WebsiteResearchProvider
 
 
 def build_demo_customer() -> CustomerProfile:
@@ -48,14 +49,45 @@ def run_demo() -> None:
     print(json.dumps(debrief.model_dump(), ensure_ascii=False, indent=2))
 
 
+def run_research(args: argparse.Namespace) -> None:
+    customer = CustomerProfile(
+        company_name=args.company,
+        website=args.website,
+        industry=args.industry,
+        location=args.location,
+        products=args.product or [],
+        target_material=args.material,
+        current_process=args.current_process,
+        notes=args.notes,
+    )
+    agent = CustomerIntelligenceAgent(research_provider=WebsiteResearchProvider())
+    result = agent.run(CustomerIntelligenceRequest(customer=customer, objective=args.objective))
+    print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["demo"])
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("demo")
+
+    research = subparsers.add_parser("research")
+    research.add_argument("--company", required=True)
+    research.add_argument("--website")
+    research.add_argument("--industry")
+    research.add_argument("--location")
+    research.add_argument("--product", action="append")
+    research.add_argument("--material")
+    research.add_argument("--current-process")
+    research.add_argument("--notes")
+    research.add_argument("--objective", default="准备首次拜访")
+
     args = parser.parse_args()
     if args.command == "demo":
         run_demo()
+    elif args.command == "research":
+        run_research(args)
 
 
 if __name__ == "__main__":
     main()
-

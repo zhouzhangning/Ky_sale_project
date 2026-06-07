@@ -1,5 +1,6 @@
 from industrial_sales_agent.agents import CustomerIntelligenceAgent, DebriefAgent, FollowUpAgent
 from industrial_sales_agent.models import CustomerIntelligenceRequest, CustomerProfile, DebriefRequest, FollowUpRequest, SalesStage
+from industrial_sales_agent.providers import ResearchDocument
 
 
 def sample_customer() -> CustomerProfile:
@@ -43,3 +44,14 @@ def test_debrief_extracts_risks() -> None:
     assert result.risks
     assert result.next_actions
 
+
+class StubResearchProvider:
+    def research_customer(self, customer: CustomerProfile) -> list[ResearchDocument]:
+        return [ResearchDocument(source="stub", title="客户官网", markdown="客户有坚果分选和异物检测需求。")]
+
+
+def test_customer_intelligence_accepts_research_provider() -> None:
+    result = CustomerIntelligenceAgent(research_provider=StubResearchProvider()).run(
+        CustomerIntelligenceRequest(customer=sample_customer())
+    )
+    assert any("stub" in item for item in result.customer_snapshot)

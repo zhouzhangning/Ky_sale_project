@@ -20,7 +20,21 @@
 - Crawl4AI
 - Firecrawl
 
-新增：
+当前已完成 MVP：
+
+```text
+WebsiteResearchProvider
+```
+
+特点：
+
+- 使用 Python 标准库。
+- 抓取客户官网 HTML。
+- 去除 script/style 等无关内容。
+- 输出 LLM 友好的可读文本。
+- 抓取失败时回退为错误说明，不阻塞主流程。
+
+后续替换/增强：
 
 ```text
 Crawl4AIResearchProvider
@@ -41,6 +55,8 @@ FirecrawlResearchProvider
 
 - 输入客户官网后，能输出客户画像和拜访问题。
 - 抓取失败时能回退到手动备注，不阻塞主流程。
+
+当前状态：MVP 已满足。
 
 ## 阶段 3：接 Twenty CRM
 
@@ -146,4 +162,3 @@ LocalLLMProvider
 - 仍保留规则模板作为兜底。
 - LLM 输出必须是结构化 JSON。
 - 涉及承诺、价格、发消息必须人工确认。
-
