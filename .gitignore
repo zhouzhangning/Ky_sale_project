@@ -8,3 +8,5 @@ data/*.db
 data/runtime/
 logs/
 *.log
+output/
+.playwright-cli/

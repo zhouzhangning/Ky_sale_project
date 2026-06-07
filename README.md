@@ -24,7 +24,7 @@ uvicorn industrial_sales_agent.app:app --reload
 http://127.0.0.1:8000
 ```
 
-如果依赖暂时装不上，可以使用标准库 Web UI：
+如果依赖暂时装不上，可以使用标准库 Web UI。当前 UI 是销售工作台布局，不依赖前端框架：
 
 ```powershell
 D:\test\industrial-sales-agent\run_web.ps1
@@ -42,6 +42,8 @@ http://127.0.0.1:8765
 - 跟进话术
 - 销售复盘
 - 本地 CRM 草稿保存
+- 桌面 / 移动端自适应布局
+- 规则模板、OpenAI 和本地草稿状态提示
 
 ## 快速 demo
 

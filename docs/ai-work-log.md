@@ -21,3 +21,6 @@
 - 增加标准库 Web UI：客户情报、跟进话术、销售复盘、本地 CRM 草稿保存。
 - 增加 `run_web.ps1`，不依赖 FastAPI 即可启动 UI。
 - 核心测试从 8 个增加到 9 个。
+- 按高质量 CRM / Agent 工作台方向重构标准库 Web UI：左侧导航、顶部状态、任务表单、结果面板和响应式移动端布局。
+- `run_web.ps1` 支持通过 `INDUSTRIAL_SALES_AGENT_PORT` 指定端口。
+- 使用 Edge Headless 做桌面和移动端截图检查，确认无明显遮挡和横向溢出。
