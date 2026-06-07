@@ -5,7 +5,7 @@ import json
 
 from .agents import CustomerIntelligenceAgent, DebriefAgent, FollowUpAgent
 from .models import CustomerIntelligenceRequest, CustomerProfile, DebriefRequest, FollowUpRequest, SalesStage
-from .providers import LocalDraftCRMProvider, OpenAIResponsesLLMProvider, WebsiteResearchProvider
+from .providers import Crawl4AIResearchProvider, LocalDraftCRMProvider, OpenAIResponsesLLMProvider, WebsiteResearchProvider
 
 
 def build_demo_customer() -> CustomerProfile:
@@ -60,7 +60,12 @@ def run_research(args: argparse.Namespace) -> None:
         current_process=args.current_process,
         notes=args.notes,
     )
-    agent = CustomerIntelligenceAgent(research_provider=WebsiteResearchProvider())
+    research_provider = (
+        Crawl4AIResearchProvider()
+        if args.research_provider == "crawl4ai"
+        else WebsiteResearchProvider()
+    )
+    agent = CustomerIntelligenceAgent(research_provider=research_provider)
     result = agent.run(CustomerIntelligenceRequest(customer=customer, objective=args.objective))
     print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2))
 
@@ -118,6 +123,7 @@ def main() -> None:
     research.add_argument("--current-process")
     research.add_argument("--notes")
     research.add_argument("--objective", default="准备首次拜访")
+    research.add_argument("--research-provider", choices=["website", "crawl4ai"], default="website")
 
     draft = subparsers.add_parser("draft-follow-up")
     draft.add_argument("--company", required=True)

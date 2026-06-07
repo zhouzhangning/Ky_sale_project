@@ -59,6 +59,16 @@ python -m industrial_sales_agent.cli research --company 测试食品公司 --web
 
 当前使用标准库实现轻量网页抓取，后续可替换为 Crawl4AI 或 Firecrawl Provider。
 
+使用本地 Crawl4AI 抓取：
+
+```powershell
+$env:CRAWL4AI_PYTHON="D:\test\crawler-lab\.venv\Scripts\python.exe"
+$env:CRAWL4AI_RUNNER="D:\test\crawler-lab\crawl4ai_fetch.py"
+python -m industrial_sales_agent.cli research --company 测试食品公司 --website https://example.com --industry 食品加工 --research-provider crawl4ai
+```
+
+Crawl4AI 会通过外部 runner 调用，不会强制主项目安装重型爬虫依赖。
+
 ## 生成 CRM 跟进草稿
 
 ```powershell

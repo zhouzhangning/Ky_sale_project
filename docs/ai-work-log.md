@@ -24,3 +24,5 @@
 - 按高质量 CRM / Agent 工作台方向重构标准库 Web UI：左侧导航、顶部状态、任务表单、结果面板和响应式移动端布局。
 - `run_web.ps1` 支持通过 `INDUSTRIAL_SALES_AGENT_PORT` 指定端口。
 - 使用 Edge Headless 做桌面和移动端截图检查，确认无明显遮挡和横向溢出。
+- 安装本地 Python 3.12 + Crawl4AI 实验环境，使用系统 Edge 跑通网页转 Markdown demo。
+- 增加 `Crawl4AIResearchProvider`，通过外部 runner 接入 Crawl4AI，不强制主项目安装重型依赖。

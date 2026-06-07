@@ -1,5 +1,5 @@
 from industrial_sales_agent.models import CustomerProfile
-from industrial_sales_agent.providers import LocalDraftCRMProvider, WebsiteResearchProvider
+from industrial_sales_agent.providers import Crawl4AIResearchProvider, LocalDraftCRMProvider, WebsiteResearchProvider
 
 
 class StubWebsiteResearchProvider(WebsiteResearchProvider):
@@ -17,6 +17,21 @@ class StubWebsiteResearchProvider(WebsiteResearchProvider):
         """
 
 
+class StubCrawl4AIResearchProvider(Crawl4AIResearchProvider):
+    def _crawl(self, url: str) -> dict:
+        return {
+            "success": True,
+            "url": url,
+            "markdown": "# 测试客户官网\n\n主营坚果加工，关注异物控制。",
+            "error": "",
+        }
+
+
+class FailingCrawl4AIResearchProvider(Crawl4AIResearchProvider):
+    def _crawl(self, url: str) -> dict:
+        raise RuntimeError("runner failed")
+
+
 def test_website_provider_extracts_readable_markdown() -> None:
     customer = CustomerProfile(company_name="测试食品公司", website="https://example.com", industry="食品加工")
     docs = StubWebsiteResearchProvider().research_customer(customer)
@@ -25,6 +40,23 @@ def test_website_provider_extracts_readable_markdown() -> None:
     assert website_doc.title == "测试食品公司"
     assert "坚果加工与分选" in website_doc.markdown
     assert "ignored" not in website_doc.markdown
+
+
+def test_crawl4ai_provider_uses_runner_markdown() -> None:
+    customer = CustomerProfile(company_name="测试食品公司", website="https://example.com", industry="食品加工")
+    docs = StubCrawl4AIResearchProvider().research_customer(customer)
+    assert len(docs) == 2
+    assert docs[1].title == "测试客户官网"
+    assert "异物控制" in docs[1].markdown
+
+
+def test_crawl4ai_provider_keeps_manual_context_on_failure() -> None:
+    customer = CustomerProfile(company_name="测试食品公司", website="https://example.com", industry="食品加工")
+    docs = FailingCrawl4AIResearchProvider().research_customer(customer)
+    assert len(docs) == 2
+    assert docs[0].source == "manual"
+    assert docs[1].title == "crawl4ai_fetch_failed"
+    assert "runner failed" in docs[1].markdown
 
 
 def test_local_draft_crm_provider_writes_and_reads(tmp_path) -> None:

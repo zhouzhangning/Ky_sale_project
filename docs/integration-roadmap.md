@@ -24,6 +24,7 @@
 
 ```text
 WebsiteResearchProvider
+Crawl4AIResearchProvider
 ```
 
 特点：
@@ -33,11 +34,12 @@ WebsiteResearchProvider
 - 去除 script/style 等无关内容。
 - 输出 LLM 友好的可读文本。
 - 抓取失败时回退为错误说明，不阻塞主流程。
+- `Crawl4AIResearchProvider` 通过外部 runner 调用本地 Crawl4AI 环境。
+- 主项目不强制安装 Crawl4AI，保持轻量可运行。
 
 后续替换/增强：
 
 ```text
-Crawl4AIResearchProvider
 FirecrawlResearchProvider
 ```
 
@@ -56,7 +58,7 @@ FirecrawlResearchProvider
 - 输入客户官网后，能输出客户画像和拜访问题。
 - 抓取失败时能回退到手动备注，不阻塞主流程。
 
-当前状态：MVP 已满足。
+当前状态：WebsiteResearchProvider 和 Crawl4AIResearchProvider 已满足；Firecrawl 因本机缺 Docker 和管理员权限暂未部署。
 
 ## 阶段 3：接 Twenty CRM
 

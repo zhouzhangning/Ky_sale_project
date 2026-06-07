@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import json
 import os
+import subprocess
 import uuid
 import urllib.request
 from dataclasses import dataclass
@@ -154,6 +155,85 @@ class WebsiteResearchProvider:
             raw = response.read(2_000_000)
             encoding = response.headers.get_content_charset() or "utf-8"
             return raw.decode(encoding, errors="ignore")
+
+
+class Crawl4AIResearchProvider:
+    """Research provider backed by an external Crawl4AI runner.
+
+    Crawl4AI is intentionally kept out of the main app dependency set. The
+    provider calls a configured Python runner and keeps the same
+    ResearchProvider contract as the lightweight WebsiteResearchProvider.
+    """
+
+    def __init__(
+        self,
+        python_executable: str | None = None,
+        runner_script: str | None = None,
+        timeout_seconds: int = 60,
+    ) -> None:
+        self.python_executable = python_executable or os.environ.get(
+            "CRAWL4AI_PYTHON",
+            r"D:\test\crawler-lab\.venv\Scripts\python.exe",
+        )
+        self.runner_script = runner_script or os.environ.get(
+            "CRAWL4AI_RUNNER",
+            r"D:\test\crawler-lab\crawl4ai_fetch.py",
+        )
+        self.timeout_seconds = timeout_seconds
+
+    def research_customer(self, customer: CustomerProfile) -> list[ResearchDocument]:
+        docs = ManualResearchProvider().research_customer(customer)
+        if not customer.website:
+            return docs
+
+        try:
+            payload = self._crawl(str(customer.website))
+            markdown = str(payload.get("markdown") or "").strip()
+            if not payload.get("success"):
+                raise RuntimeError(payload.get("error") or "Crawl4AI returned success=false")
+            if markdown:
+                docs.append(
+                    ResearchDocument(
+                        source=str(payload.get("url") or customer.website),
+                        title=self._title_from_markdown(markdown, customer.company_name),
+                        markdown=markdown,
+                    )
+                )
+        except Exception as exc:
+            docs.append(
+                ResearchDocument(
+                    source=str(customer.website),
+                    title="crawl4ai_fetch_failed",
+                    markdown=f"Crawl4AI 抓取失败：{exc}",
+                )
+            )
+        return docs
+
+    def _crawl(self, url: str) -> dict:
+        command = [self.python_executable, self.runner_script, url]
+        env = os.environ.copy()
+        env.setdefault("CRAWL4_AI_BASE_DIRECTORY", str(Path(self.runner_script).resolve().parent))
+        completed = subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=self.timeout_seconds,
+            env=env,
+        )
+        first_line = next((line for line in completed.stdout.splitlines() if line.strip()), "")
+        if not first_line:
+            raise RuntimeError("Crawl4AI runner returned empty output")
+        return json.loads(first_line)
+
+    def _title_from_markdown(self, markdown: str, fallback: str) -> str:
+        for line in markdown.splitlines():
+            text = line.strip()
+            if text.startswith("#"):
+                return text.lstrip("#").strip() or fallback
+        return fallback
 
 
 class MockCRMProvider:
