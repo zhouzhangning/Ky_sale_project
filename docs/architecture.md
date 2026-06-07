@@ -79,6 +79,20 @@ Data Layer
 - 异议回复
 - 下一步建议
 
+阶段控制：
+
+```text
+SalesStage -> StagePlaybook -> FollowUpAgent
+```
+
+每个阶段包含：
+
+- 阶段标签
+- 阶段目标
+- 关注重点
+- 推荐下一步
+- 风险提醒
+
 ### 销售复盘 Agent
 
 输入：

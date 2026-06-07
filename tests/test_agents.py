@@ -33,6 +33,19 @@ def test_follow_up_generates_channels() -> None:
     assert result.objection_response is not None
 
 
+def test_follow_up_uses_stage_playbook() -> None:
+    result = FollowUpAgent().run(
+        FollowUpRequest(
+            customer=sample_customer(),
+            stage=SalesStage.sample_test,
+            last_touch="客户已经同意寄样品。",
+            desired_next_step="确认样品清单和测试标准",
+        )
+    )
+    assert "样品测试" in result.email_body
+    assert "确认样品清单和测试标准" in result.wechat_message
+
+
 def test_debrief_extracts_risks() -> None:
     result = DebriefAgent().run(
         DebriefRequest(

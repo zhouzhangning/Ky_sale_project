@@ -11,3 +11,6 @@
 - 增加 `LocalDraftCRMProvider`，把跟进话术保存为本地待审核 CRM 草稿。
 - 增加 CLI `draft-follow-up` 命令。
 - 核心测试从 5 个增加到 6 个。
+- 重构 `FollowUpAgent`，加入参考 SalesGPT 的销售阶段 Playbook。
+- 不同销售阶段现在会输出不同目标、关注重点、下一步动作和风险提醒。
+- 核心测试从 6 个增加到 7 个。

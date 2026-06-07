@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .models import (
     CRMFields,
     CustomerIntelligenceRequest,
@@ -21,6 +23,82 @@ INDUSTRIAL_DISCOVERY_QUESTIONS = [
     "最终验收按什么指标判断：检测率、纯度、带出比、产能还是投诉下降？",
     "决策链里谁负责技术、生产、采购、财务和最终拍板？",
 ]
+
+
+@dataclass(frozen=True)
+class StagePlaybook:
+    label: str
+    goal: str
+    focus: str
+    recommended_next_step: str
+    caution: str
+
+
+STAGE_PLAYBOOKS = {
+    SalesStage.prospecting: StagePlaybook(
+        label="线索开发",
+        goal="判断客户是否存在真实产线痛点",
+        focus="行业、物料、产能、人工和质量投诉",
+        recommended_next_step="约一次需求确认电话",
+        caution="不要过早介绍设备型号，先确认场景是否匹配。",
+    ),
+    SalesStage.first_contact: StagePlaybook(
+        label="首次触达",
+        goal="建立可信度并换取进一步沟通机会",
+        focus="客户现有流程、痛点和是否愿意提供样品/图片",
+        recommended_next_step="让客户发送物料图片或产线视频",
+        caution="话术要短，避免像群发广告。",
+    ),
+    SalesStage.discovery: StagePlaybook(
+        label="需求诊断",
+        goal="定义问题、验收指标和决策链",
+        focus="检测率、误剔率、产能、预算、决策人、竞品",
+        recommended_next_step="组织技术需求确认会",
+        caution="未定义验收指标前，不进入正式承诺。",
+    ),
+    SalesStage.sample_test: StagePlaybook(
+        label="样品测试",
+        goal="用代表性样品验证技术路线",
+        focus="样品代表性、测试指标、边界样品、测试报告",
+        recommended_next_step="确认样品清单和测试标准",
+        caution="样品和现场给料不一致时，必须标注风险。",
+    ),
+    SalesStage.proposal: StagePlaybook(
+        label="方案报价",
+        goal="把技术方案转成业务价值和采购理由",
+        focus="ROI、验收标准、交付周期、售后、升级路径",
+        recommended_next_step="安排方案评审或报价说明会",
+        caution="报价前确认配置边界，避免漏项。",
+    ),
+    SalesStage.negotiation: StagePlaybook(
+        label="商务谈判",
+        goal="处理价格、交期、验收、付款和竞品比较",
+        focus="TCO、交付风险、服务响应、测试证据",
+        recommended_next_step="确认关键商务条款和拍板人",
+        caution="不要私自承诺价格、交期或特殊条款。",
+    ),
+    SalesStage.stalled: StagePlaybook(
+        label="停滞跟进",
+        goal="识别停滞原因并重新创造下一步动作",
+        focus="预算、内部优先级、竞品、技术顾虑、决策人缺失",
+        recommended_next_step="用新证据或复盘问题重新唤醒",
+        caution="不要连续催促，要给客户明确价值或新信息。",
+    ),
+    SalesStage.won: StagePlaybook(
+        label="已成交",
+        goal="保障交付成功并沉淀复购机会",
+        focus="交付、培训、验收、售后、案例复盘",
+        recommended_next_step="确认交付计划和验收责任人",
+        caution="成交后仍要管理客户预期。",
+    ),
+    SalesStage.lost: StagePlaybook(
+        label="已丢单",
+        goal="复盘原因并保留未来机会",
+        focus="竞品、价格、技术差距、关系链、时机",
+        recommended_next_step="做一次简短丢单复盘",
+        caution="不要争辩输赢，重点沉淀原因。",
+    ),
+}
 
 
 class CustomerIntelligenceAgent:
@@ -95,38 +173,43 @@ class CustomerIntelligenceAgent:
 class FollowUpAgent:
     def run(self, request: FollowUpRequest) -> FollowUpResult:
         customer = request.customer
-        stage_label = self._stage_label(request.stage)
+        playbook = STAGE_PLAYBOOKS[request.stage]
         material = customer.target_material or "贵司物料"
-        next_step = request.desired_next_step
+        next_step = request.desired_next_step or playbook.recommended_next_step
 
         wechat = (
-            f"{customer.company_name}您好，结合上次沟通的{material}分选/检测需求，"
-            f"我这边建议下一步先把样品和验收指标确认清楚。"
-            f"这样我们给出的方案会更贴近现场，不会只停留在设备参数上。"
-            f"方便的话，我们可以约个时间把物料、缺陷、产能和验收方式过一遍。"
+            f"{customer.company_name}您好，结合目前“{playbook.label}”阶段，"
+            f"我建议下一步先围绕“{playbook.focus}”确认清楚。"
+            f"这样我们能判断{material}的检测/分选方案是否真正适合现场，"
+            f"也避免后面只比较设备参数或价格。"
+            f"方便的话，我们可以推进：{next_step}。"
         )
 
-        email_subject = f"{customer.company_name} {material}检测/分选需求下一步建议"
+        email_subject = f"{customer.company_name} {material}项目下一步建议：{playbook.label}"
         email_body = (
             f"您好，\n\n"
-            f"基于目前处于“{stage_label}”阶段，我建议下一步围绕三个问题推进：\n"
-            f"1. 明确{material}的良品、缺陷品和边界样品；\n"
-            f"2. 明确验收指标，例如检测率、误剔率、产能、稳定性；\n"
-            f"3. 确认现场给料、安装空间、已有设备和决策流程。\n\n"
-            f"如果这些信息确认完整，我们可以更快判断技术路线，并给出样品测试或初步方案。\n\n"
-            f"下一步建议：{next_step}。\n"
+            f"基于目前处于“{playbook.label}”阶段，本阶段目标是：{playbook.goal}。\n\n"
+            f"建议下一步重点确认：\n"
+            f"1. {playbook.focus}；\n"
+            f"2. 良品、缺陷品、边界样品和现场给料状态；\n"
+            f"3. 检测率、误剔率、产能、稳定性等验收指标；\n"
+            f"4. 技术、生产、采购、财务和最终拍板人的决策链。\n\n"
+            f"下一步建议：{next_step}。\n\n"
+            f"风险提醒：{playbook.caution}\n"
         )
 
         call_opening = (
-            f"您好，我想占用几分钟确认一下上次提到的{material}问题。"
-            f"我重点不是推设备型号，而是先确认现场痛点和验收标准，避免后面方案偏掉。"
+            f"您好，我想占用几分钟确认一下{material}项目目前最关键的问题。"
+            f"我们现在处在“{playbook.label}”阶段，重点不是直接推设备，"
+            f"而是先把{playbook.focus}确认清楚，这样方案才不会偏。"
         )
 
         objection_response = None
         if request.objection:
             objection_response = (
-                f"关于您提到的“{request.objection}”，我建议先不要只按口头判断。"
-                f"我们可以用代表性样品和明确指标做验证，再比较方案成本、稳定性和售后风险。"
+                f"关于您提到的“{request.objection}”，我建议回到本阶段目标：{playbook.goal}。"
+                f"我们可以用代表性样品、明确验收指标和现场约束来验证，"
+                f"再比较方案成本、稳定性、售后风险和长期收益。"
             )
 
         return FollowUpResult(
@@ -137,20 +220,6 @@ class FollowUpAgent:
             objection_response=objection_response,
             next_step=next_step,
         )
-
-    def _stage_label(self, stage: SalesStage) -> str:
-        labels = {
-            SalesStage.prospecting: "线索开发",
-            SalesStage.first_contact: "首次触达",
-            SalesStage.discovery: "需求诊断",
-            SalesStage.sample_test: "样品测试",
-            SalesStage.proposal: "方案报价",
-            SalesStage.negotiation: "商务谈判",
-            SalesStage.stalled: "停滞跟进",
-            SalesStage.won: "已成交",
-            SalesStage.lost: "已丢单",
-        }
-        return labels.get(stage, stage.value)
 
 
 class DebriefAgent:
