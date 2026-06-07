@@ -64,7 +64,21 @@ FirecrawlResearchProvider
 
 - Twenty CRM
 
-新增：
+当前已完成 MVP：
+
+```text
+LocalDraftCRMProvider
+```
+
+作用：
+
+- 生成本地 CRM 草稿。
+- 写入 `data/runtime/crm_drafts.jsonl`。
+- 状态固定为 `draft_only`。
+- 明确要求人工审核。
+- 不发送外部消息，不写外部 CRM。
+
+后续新增：
 
 ```text
 TwentyCRMProvider
@@ -87,6 +101,8 @@ TwentyCRMProvider
 
 - 能根据公司名读取 CRM 上下文。
 - 能生成待确认的跟进记录草稿。
+
+当前状态：本地草稿 MVP 已满足；Twenty API 尚未对接。
 
 ## 阶段 4：接 Activepieces / n8n
 

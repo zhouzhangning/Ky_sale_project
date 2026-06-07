@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import re
+import json
+import uuid
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Protocol
 
 from .models import CustomerProfile
@@ -159,3 +163,40 @@ class MockCRMProvider:
 
     def create_follow_up_draft(self, company_name: str, payload: dict) -> dict:
         return {"company_name": company_name, "draft": payload, "status": "draft_only"}
+
+
+class LocalDraftCRMProvider:
+    """Persist CRM drafts locally for human review.
+
+    This provider intentionally does not send messages or write external CRM
+    records. It creates a JSONL audit trail that can later be reviewed and
+    copied into Twenty or another CRM.
+    """
+
+    def __init__(self, storage_path: Path | None = None) -> None:
+        root = Path(__file__).resolve().parents[1]
+        self.storage_path = storage_path or root / "data" / "runtime" / "crm_drafts.jsonl"
+
+    def get_customer_context(self, company_name: str) -> dict:
+        drafts = []
+        if self.storage_path.exists():
+            for line in self.storage_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                if item.get("company_name") == company_name:
+                    drafts.append(item)
+        return {"company_name": company_name, "source": "local_draft", "drafts": drafts}
+
+    def create_follow_up_draft(self, company_name: str, payload: dict) -> dict:
+        record = {
+            "id": str(uuid.uuid4()),
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "company_name": company_name,
+            "status": "draft_only",
+            "payload": payload,
+        }
+        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.storage_path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return record

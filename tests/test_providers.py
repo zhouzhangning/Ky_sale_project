@@ -1,5 +1,5 @@
 from industrial_sales_agent.models import CustomerProfile
-from industrial_sales_agent.providers import WebsiteResearchProvider
+from industrial_sales_agent.providers import LocalDraftCRMProvider, WebsiteResearchProvider
 
 
 class StubWebsiteResearchProvider(WebsiteResearchProvider):
@@ -26,3 +26,15 @@ def test_website_provider_extracts_readable_markdown() -> None:
     assert "坚果加工与分选" in website_doc.markdown
     assert "ignored" not in website_doc.markdown
 
+
+def test_local_draft_crm_provider_writes_and_reads(tmp_path) -> None:
+    path = tmp_path / "drafts.jsonl"
+    provider = LocalDraftCRMProvider(storage_path=path)
+    draft = provider.create_follow_up_draft("测试客户", {"message": "待审核话术"})
+    assert draft["status"] == "draft_only"
+    assert path.exists()
+
+    context = provider.get_customer_context("测试客户")
+    assert context["source"] == "local_draft"
+    assert len(context["drafts"]) == 1
+    assert context["drafts"][0]["payload"]["message"] == "待审核话术"

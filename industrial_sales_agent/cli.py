@@ -5,7 +5,7 @@ import json
 
 from .agents import CustomerIntelligenceAgent, DebriefAgent, FollowUpAgent
 from .models import CustomerIntelligenceRequest, CustomerProfile, DebriefRequest, FollowUpRequest, SalesStage
-from .providers import WebsiteResearchProvider
+from .providers import LocalDraftCRMProvider, WebsiteResearchProvider
 
 
 def build_demo_customer() -> CustomerProfile:
@@ -65,6 +65,42 @@ def run_research(args: argparse.Namespace) -> None:
     print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2))
 
 
+def build_customer_from_args(args: argparse.Namespace) -> CustomerProfile:
+    return CustomerProfile(
+        company_name=args.company,
+        website=getattr(args, "website", None),
+        industry=getattr(args, "industry", None),
+        location=getattr(args, "location", None),
+        products=getattr(args, "product", None) or [],
+        target_material=getattr(args, "material", None),
+        current_process=getattr(args, "current_process", None),
+        notes=getattr(args, "notes", None),
+    )
+
+
+def run_draft_follow_up(args: argparse.Namespace) -> None:
+    customer = build_customer_from_args(args)
+    follow_up = FollowUpAgent().run(
+        FollowUpRequest(
+            customer=customer,
+            stage=SalesStage(args.stage),
+            last_touch=args.last_touch,
+            objection=args.objection,
+            desired_next_step=args.next_step,
+        )
+    )
+    draft = LocalDraftCRMProvider().create_follow_up_draft(
+        customer.company_name,
+        {
+            "type": "follow_up",
+            "stage": args.stage,
+            "result": follow_up.model_dump(),
+            "human_review_required": True,
+        },
+    )
+    print(json.dumps(draft, ensure_ascii=False, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -82,11 +118,27 @@ def main() -> None:
     research.add_argument("--notes")
     research.add_argument("--objective", default="准备首次拜访")
 
+    draft = subparsers.add_parser("draft-follow-up")
+    draft.add_argument("--company", required=True)
+    draft.add_argument("--stage", choices=[stage.value for stage in SalesStage], default=SalesStage.discovery.value)
+    draft.add_argument("--last-touch", required=True)
+    draft.add_argument("--objection")
+    draft.add_argument("--next-step", default="约下一次沟通")
+    draft.add_argument("--website")
+    draft.add_argument("--industry")
+    draft.add_argument("--location")
+    draft.add_argument("--product", action="append")
+    draft.add_argument("--material")
+    draft.add_argument("--current-process")
+    draft.add_argument("--notes")
+
     args = parser.parse_args()
     if args.command == "demo":
         run_demo()
     elif args.command == "research":
         run_research(args)
+    elif args.command == "draft-follow-up":
+        run_draft_follow_up(args)
 
 
 if __name__ == "__main__":

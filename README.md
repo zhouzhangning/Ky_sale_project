@@ -38,6 +38,20 @@ python -m industrial_sales_agent.cli research --company 测试食品公司 --web
 
 当前使用标准库实现轻量网页抓取，后续可替换为 Crawl4AI 或 Firecrawl Provider。
 
+## 生成 CRM 跟进草稿
+
+```powershell
+python -m industrial_sales_agent.cli draft-follow-up --company 测试食品公司 --stage discovery --last-touch 客户担心误剔率和价格 --objection 价格偏高 --next-step 约样品测试 --industry 食品加工 --material 坚果原料
+```
+
+输出会保存为本地草稿：
+
+```text
+data/runtime/crm_drafts.jsonl
+```
+
+该文件只用于人工审核，不会自动发送消息或写入外部 CRM。
+
 ## 测试
 
 ```powershell
