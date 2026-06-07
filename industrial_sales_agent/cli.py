@@ -5,7 +5,7 @@ import json
 
 from .agents import CustomerIntelligenceAgent, DebriefAgent, FollowUpAgent
 from .models import CustomerIntelligenceRequest, CustomerProfile, DebriefRequest, FollowUpRequest, SalesStage
-from .providers import LocalDraftCRMProvider, WebsiteResearchProvider
+from .providers import LocalDraftCRMProvider, OpenAIResponsesLLMProvider, WebsiteResearchProvider
 
 
 def build_demo_customer() -> CustomerProfile:
@@ -80,7 +80,8 @@ def build_customer_from_args(args: argparse.Namespace) -> CustomerProfile:
 
 def run_draft_follow_up(args: argparse.Namespace) -> None:
     customer = build_customer_from_args(args)
-    follow_up = FollowUpAgent().run(
+    llm_provider = OpenAIResponsesLLMProvider() if args.use_llm else None
+    follow_up = FollowUpAgent(llm_provider=llm_provider).run(
         FollowUpRequest(
             customer=customer,
             stage=SalesStage(args.stage),
@@ -131,6 +132,7 @@ def main() -> None:
     draft.add_argument("--material")
     draft.add_argument("--current-process")
     draft.add_argument("--notes")
+    draft.add_argument("--use-llm", action="store_true")
 
     args = parser.parse_args()
     if args.command == "demo":

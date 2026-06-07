@@ -14,3 +14,7 @@
 - 重构 `FollowUpAgent`，加入参考 SalesGPT 的销售阶段 Playbook。
 - 不同销售阶段现在会输出不同目标、关注重点、下一步动作和风险提醒。
 - 核心测试从 6 个增加到 7 个。
+- 增加 `OpenAIResponsesLLMProvider`，通过 Responses API 生成结构化 JSON。
+- 增加 `llm_tasks.py`，把 LLM 任务层和 Agent 主逻辑隔离。
+- `draft-follow-up` 支持 `--use-llm`。
+- 核心测试从 7 个增加到 8 个。

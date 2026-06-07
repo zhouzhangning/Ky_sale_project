@@ -139,6 +139,7 @@ Providers
 - CLI demo
 - 测试
 - provider 接口
+- OpenAI Responses API 结构化输出 Provider
 
 暂不做：
 

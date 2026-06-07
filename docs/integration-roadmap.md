@@ -173,6 +173,20 @@ GeminiLLMProvider
 LocalLLMProvider
 ```
 
+当前已完成 MVP：
+
+```text
+OpenAIResponsesLLMProvider
+```
+
+特点：
+
+- 使用 OpenAI Responses API。
+- 使用结构化 JSON 输出。
+- 不依赖 OpenAI SDK，避免额外安装依赖。
+- 没有 `OPENAI_API_KEY` 时不影响规则模板。
+- 当前接入 `FollowUpAgent`，可通过 CLI `--use-llm` 启用。
+
 原则：
 
 - 仍保留规则模板作为兜底。

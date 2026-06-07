@@ -52,6 +52,16 @@ data/runtime/crm_drafts.jsonl
 
 该文件只用于人工审核，不会自动发送消息或写入外部 CRM。
 
+使用 OpenAI 结构化生成：
+
+```powershell
+$env:OPENAI_API_KEY="你的 key"
+$env:OPENAI_MODEL="gpt-4.1-mini"
+python -m industrial_sales_agent.cli draft-follow-up --company 测试食品公司 --stage proposal --last-touch 客户要求看报价 --objection 价格偏高 --next-step 安排报价说明会 --industry 食品加工 --material 坚果原料 --use-llm
+```
+
+没有 `OPENAI_API_KEY` 时不要加 `--use-llm`，系统会使用规则模板兜底。
+
 ## 测试
 
 ```powershell

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import json
+import os
 import uuid
 import urllib.request
 from dataclasses import dataclass
@@ -34,7 +35,7 @@ class CRMProvider(Protocol):
 
 
 class LLMProvider(Protocol):
-    def generate_json(self, system_prompt: str, user_payload: dict) -> dict:
+    def generate_json(self, system_prompt: str, user_payload: dict, schema: dict | None = None) -> dict:
         """Generate structured JSON output."""
 
 
@@ -200,3 +201,84 @@ class LocalDraftCRMProvider:
         with self.storage_path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(record, ensure_ascii=False) + "\n")
         return record
+
+
+class OpenAIResponsesLLMProvider:
+    """Structured JSON provider using the OpenAI Responses API.
+
+    Uses only Python standard library so the project can run before SDK
+    dependencies are installed. The provider is side-effect free: it only
+    returns structured text and never calls external customer systems.
+    """
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        timeout_seconds: int = 60,
+    ) -> None:
+        self.api_key = api_key or os.environ.get("OPENAI_API_KEY")
+        self.model = model or os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
+        self.timeout_seconds = timeout_seconds
+        if not self.api_key:
+            raise ValueError("OPENAI_API_KEY is not configured")
+
+    def generate_json(self, system_prompt: str, user_payload: dict, schema: dict | None = None) -> dict:
+        text_format = (
+            {
+                "type": "json_schema",
+                "name": "industrial_sales_agent_result",
+                "strict": True,
+                "schema": schema,
+            }
+            if schema
+            else {"type": "json_object"}
+        )
+        payload = {
+            "model": self.model,
+            "input": [
+                {
+                    "role": "system",
+                    "content": [{"type": "input_text", "text": system_prompt}],
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "input_text",
+                            "text": "请只返回 JSON。\n\n" + json.dumps(user_payload, ensure_ascii=False),
+                        }
+                    ],
+                },
+            ],
+            "text": {"format": text_format},
+        }
+        request = urllib.request.Request(
+            "https://api.openai.com/v1/responses",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            response_payload = json.loads(response.read().decode("utf-8"))
+        return self._extract_json(response_payload)
+
+    def _extract_json(self, response_payload: dict) -> dict:
+        chunks: list[str] = []
+        for item in response_payload.get("output", []):
+            for content in item.get("content", []):
+                if content.get("type") == "output_text":
+                    chunks.append(content.get("text", ""))
+        if not chunks:
+            raise RuntimeError("OpenAI response did not include output_text")
+        text = "\n".join(chunks).strip()
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            match = re.search(r"\{.*\}", text, flags=re.S)
+            if not match:
+                raise
+            return json.loads(match.group(0))

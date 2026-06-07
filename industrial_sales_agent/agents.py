@@ -12,7 +12,8 @@ from .models import (
     FollowUpResult,
     SalesStage,
 )
-from .providers import ManualResearchProvider, ResearchProvider
+from .llm_tasks import generate_follow_up_with_llm
+from .providers import LLMProvider, ManualResearchProvider, ResearchProvider
 
 
 INDUSTRIAL_DISCOVERY_QUESTIONS = [
@@ -171,9 +172,15 @@ class CustomerIntelligenceAgent:
 
 
 class FollowUpAgent:
+    def __init__(self, llm_provider: LLMProvider | None = None) -> None:
+        self.llm_provider = llm_provider
+
     def run(self, request: FollowUpRequest) -> FollowUpResult:
         customer = request.customer
         playbook = STAGE_PLAYBOOKS[request.stage]
+        if self.llm_provider is not None:
+            return generate_follow_up_with_llm(self.llm_provider, request, playbook)
+
         material = customer.target_material or "贵司物料"
         next_step = request.desired_next_step or playbook.recommended_next_step
 
