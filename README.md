@@ -1,0 +1,49 @@
+# 工业销售 Agent
+
+面向工业设备、机器视觉、光选机等 B2B 技术销售的 AI Agent MVP。
+
+## 第一版能力
+
+- 客户情报 Agent：根据客户公司、官网、行业和备注，生成拜访准备。
+- 跟进话术 Agent：根据销售阶段和沟通记录，生成微信、邮件、电话话术。
+- 销售复盘 Agent：把拜访记录整理成 CRM 字段、风险和下一步动作。
+- API 服务：提供 `/api/intelligence`、`/api/follow-up`、`/api/debrief`。
+- CLI demo：快速验证核心逻辑。
+
+## 启动
+
+```powershell
+cd D:\test\industrial-sales-agent
+python -m pip install -r requirements.txt
+uvicorn industrial_sales_agent.app:app --reload
+```
+
+打开：
+
+```text
+http://127.0.0.1:8000
+```
+
+## 快速 demo
+
+```powershell
+python -m industrial_sales_agent.cli demo
+```
+
+## 测试
+
+```powershell
+python -m pytest
+```
+
+## 后续对接
+
+- Twenty CRM：作为客户、联系人、商机和跟进记录底座。
+- Activepieces / n8n：作为工作流编排。
+- Crawl4AI / Firecrawl：作为客户官网和新闻抓取工具。
+- OpenAI / Gemini / 本地模型：作为生成和分析后端。
+
+## 安全边界
+
+本项目只生成建议和结构化记录，不自动发送客户消息，不自动修改外部 CRM，不自动报价给客户。
+

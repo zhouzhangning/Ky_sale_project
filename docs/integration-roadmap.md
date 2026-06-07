@@ -1,0 +1,149 @@
+# 集成路线图
+
+## 阶段 1：当前 MVP
+
+目标：
+
+- 用规则模板跑通客户情报、跟进话术、销售复盘。
+- API 和 CLI 可用。
+- Provider 接口先定义好。
+
+当前 provider：
+
+- `ManualResearchProvider`
+- `MockCRMProvider`
+
+## 阶段 2：接客户情报抓取
+
+参考项目：
+
+- Crawl4AI
+- Firecrawl
+
+新增：
+
+```text
+Crawl4AIResearchProvider
+FirecrawlResearchProvider
+```
+
+流程：
+
+```text
+输入客户官网
+-> 抓取页面
+-> 转 Markdown
+-> 提取客户业务、产品、场景、潜在需求
+-> 交给 CustomerIntelligenceAgent
+```
+
+验收标准：
+
+- 输入客户官网后，能输出客户画像和拜访问题。
+- 抓取失败时能回退到手动备注，不阻塞主流程。
+
+## 阶段 3：接 Twenty CRM
+
+参考项目：
+
+- Twenty CRM
+
+新增：
+
+```text
+TwentyCRMProvider
+```
+
+读取：
+
+- 公司
+- 联系人
+- 商机
+- 历史跟进
+- 自定义字段
+
+写入策略：
+
+- 第一版只创建草稿，不自动写正式记录。
+- 写回 CRM 前需要人工确认。
+
+验收标准：
+
+- 能根据公司名读取 CRM 上下文。
+- 能生成待确认的跟进记录草稿。
+
+## 阶段 4：接 Activepieces / n8n
+
+参考项目：
+
+- Activepieces
+- n8n
+
+流程示例：
+
+```text
+Webhook: 新客户录入
+-> 调用 /api/intelligence
+-> 人工审核
+-> 写入 Twenty CRM
+-> 创建下次跟进任务
+```
+
+另一个流程：
+
+```text
+Webhook: 拜访记录提交
+-> 调用 /api/debrief
+-> 人工审核
+-> 写入 CRM
+-> 生成周报素材
+```
+
+验收标准：
+
+- Agent API 可被工作流平台稳定调用。
+- 所有外部写入都有人审节点。
+
+## 阶段 5：接会议转写
+
+参考项目：
+
+- Vexa
+- anarlog
+
+新增：
+
+```text
+TranscriptProvider
+```
+
+流程：
+
+```text
+会议录音/会议链接
+-> 转写
+-> 摘要
+-> DebriefAgent
+-> CRM字段
+```
+
+验收标准：
+
+- 输入会议文本后能稳定提取需求、预算、决策链、竞品、下一步动作。
+
+## 阶段 6：接 LLM
+
+新增：
+
+```text
+OpenAILLMProvider
+GeminiLLMProvider
+LocalLLMProvider
+```
+
+原则：
+
+- 仍保留规则模板作为兜底。
+- LLM 输出必须是结构化 JSON。
+- 涉及承诺、价格、发消息必须人工确认。
+
